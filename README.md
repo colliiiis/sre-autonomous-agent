@@ -85,8 +85,8 @@ flowchart TD
 | Variable | Description | Default |
 | :--- | :--- | :--- |
 | MCP_BACKEND_MODE | Backend mode: live, hybrid, or mock | mock |
-| TRIAGE_SERVICE_URL | Endpoint for Project #2 /triage | http://127.0.0 |
-| RAG_SERVICE_URL | Endpoint for Project #1 /ask | http://127.0.0 |
+| TRIAGE_SERVICE_URL | Endpoint for Project #2 /triage | `http://127.0.0.1:8000/triage` |
+| RAG_SERVICE_URL | Endpoint for Project #1 /ask | `http://127.0.0.1:8001/ask` |
 | ENABLE_LLM_REWRITER | Use LLM for query rewriting on drift alerts | false |
 | SQLITE_DB_PATH | SQLite checkpoint database path | sre_checkpoints.sqlite |
 
