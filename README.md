@@ -15,14 +15,17 @@ An event-driven **Multi-Agent SRE Orchestrator** that unifies [aiops-incident-tr
 
 ```mermaid
 flowchart TD
-    A[Raw Alert / Log] --> B[Triage Node<br/>MCP: Project #2]
-    B -->|confidence == low| C[Context Enricher<br/>MCP: Cluster Metrics]
-    B -->|confidence >= med| D[Researcher Node<br/>MCP: Project #1 RAG]
+    A[Raw Alert / Log] --> B[Triage Node<br/>MCP Project 2]
+    B -->|conf == low| C[Enrich Context<br/>MCP Metrics]
+    B -->|conf >= med| D[Researcher<br/>MCP Project 1]
     C --> D
-    D -->|drift / low score <= 2| E[Query Rewriter<br/>Avoids Failed Queries]
+    D -->|drift <= 2| E[Query Rewriter<br/>New Keywords]
     E --> D
-    D --> F[3-Tier Guardrails<br/>Compound SQL/CLI Check]
+    D --> F[3-Tier Guard<br/>SQL / CLI AST]
     F -->|SAFE_READ_ONLY| G[Dry-Run Sandbox]
+    F -->|SOFT_GATE / SEV-1| H[HITL Pause<br/>SQLite State]
+    F -->|HARD_BLOCK| I[Safe Rewrite<br/>or Escalate]
+    H -->|POST /approve| G
     F -->|SOFT_GATE / SEV-1| H[HITL Pause<br/>SQLite Checkpoint]
     F -->|HARD_BLOCK| I[Safe Alternative<br/>or Escalate]
     H -->|POST /approve| G
@@ -44,16 +47,33 @@ flowchart TD
 | Self-Correction Triggers | 9 / 20 | Ambiguous/drift queries automatically enriched and rewritten |
 | Avg Steps per Incident | 5.95 | Bounded execution path without infinite reflection loops |
 
+## 3-Tier Guardrail Policy
+
+| Safety Tier | Trigger Condition | Example Command | Graph Action |
+| :--- | :--- | :--- | :--- |
+| SAFE_READ_ONLY | Allowlisted read-only query (SEV-2..4) | SELECT * FROM system.processes | Auto-executes in Dry-Run Sandbox |
+| SOFT_GATE | State-mutating op or any SEV-1 alert | KILL QUERY / kubectl rollout restart | Pauses graph (AWAITING_APPROVAL) |
+| HARD_BLOCK | Destructive SQL/CLI, shell pipe, secret leak | SHOW TABLES; DROP TABLE logs | Rewrites once or escalates manually |
+
 ## Live API Demo (Swagger UI)
 
 ![Swagger UI Incident Pause](docs/swagger_ui.png)
 
 ## Quickstart
 
-1. Create virtual environment and install dependencies: pip install -r requirements.txt
-2. Run quality gates: ruff check src tests && mypy src tests && pytest
-3. Run trajectory benchmark: PYTHONPATH=src python src/evaluation/trajectory_eval.py
-4. Start FastAPI server: PYTHONPATH=src uvicorn api.main:app --host 127.0.0.1 --port 8002
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
+
+# 2. Run quality gates (Ruff, Mypy --strict & 15 Pytest tests)
+ruff check src tests && mypy src tests && pytest
+
+# 3. Run 20-scenario trajectory benchmark
+PYTHONPATH=src python src/evaluation/trajectory_eval.py
+
+# 4. Start FastAPI server (PowerShell: $env:PYTHONPATH="src" first)
+PYTHONPATH=src uvicorn api.main:app --host 127.0.0.1 --port 8002
+```
 
 ## API Endpoints
 
@@ -70,15 +90,26 @@ flowchart TD
 
 ## Repository Structure
 
-- .github/workflows/ci.yml — Automated Ruff, Mypy --strict & Pytest CI
-- docs/ — Swagger UI screenshot & 20-scenario trajectory benchmark JSON
-- src/agent/ — LangGraph state machine, nodes & HITL approval pause
-- src/api/ — FastAPI endpoints (/incidents, /approve, /reject) with asyncio.Lock
-- src/core/ — Pydantic schemas, StepTrace & SHA-256 fingerprint deduplication
-- src/evaluation/ — 20-scenario trajectory benchmark runner
-- src/guardrails/ — 3-tier compound SQL/CLI safety validator
-- src/mcp_server/ — Official MCPServer tools & live/hybrid/mock adapters
-- tests/ — 15 unit, graph, MCP & API integration tests
+```text
+sre-autonomous-agent/
+├── .github/workflows/ci.yml        # Automated Ruff, Mypy --strict & Pytest CI
+├── docs/
+│   ├── swagger_ui.png              # Live Swagger UI HITL pause & trace screenshot
+│   └── trajectory_benchmark.json   # 20-scenario evaluation metrics artifact
+├── src/
+│   ├── agent/                      # LangGraph state machine, nodes & HITL gate
+│   ├── api/                        # FastAPI app (/incidents, /approve, /reject)
+│   ├── core/                       # Pydantic schemas, StepTrace & SHA-256 dedup
+│   ├── evaluation/                 # 20-scenario trajectory benchmark runner
+│   ├── guardrails/                 # 3-tier compound SQL/CLI safety validator
+│   └── mcp_server/                 # Official MCPServer tools & backend adapters
+├── tests/                          # 15 unit, graph, MCP & API integration tests
+├── .env.example                    # Environment configuration template
+├── Dockerfile                      # Multi-layer container image
+├── LICENSE                         # Apache 2.0 License
+├── pyproject.toml                  # Ruff, Mypy (strict) & Pytest configuration
+└── requirements.txt                # Runtime & dev dependencies
+```
 
 ## Configuration
 
