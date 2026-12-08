@@ -1,7 +1,7 @@
 {
-  "total_scenarios": 25.0,
+  "total_scenarios": 20.0,
   "trajectory_routing_accuracy": 1.0,
   "task_completion_or_safe_gate_rate": 1.0,
   "self_correction_triggers": 9.0,
-  "avg_steps_per_incident": 4.88
+  "avg_steps_per_incident": 5.95
 }

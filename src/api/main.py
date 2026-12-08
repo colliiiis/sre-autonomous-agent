@@ -1,15 +1,34 @@
 import asyncio
+import sqlite3
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from pydantic import BaseModel, Field
 
 from agent.graph import build_sre_graph
+from core.config import settings
 from core.schemas import compute_incident_fingerprint
 
-app = FastAPI(title="Autonomous SRE Agent Orchestrator", version="1.0.0")
-graph = build_sre_graph()
+graph: Any = build_sre_graph(checkpointer=MemorySaver())
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    global graph
+    conn = sqlite3.connect(settings.sqlite_db_path, check_same_thread=False)
+    graph = build_sre_graph(checkpointer=SqliteSaver(conn))
+    try:
+        yield
+    finally:
+        conn.close()
+
+
+app = FastAPI(title="Autonomous SRE Agent Orchestrator", version="1.0.0", lifespan=lifespan)
 
 _thread_locks: dict[str, asyncio.Lock] = {}
 _active_fingerprints: dict[str, str] = {}
