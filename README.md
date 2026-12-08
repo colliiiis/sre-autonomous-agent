@@ -118,6 +118,17 @@ sre-autonomous-agent/
 | ENABLE_LLM_REWRITER | Use LLM for query rewriting on drift alerts | false |
 | SQLITE_DB_PATH | SQLite checkpoint database path | sre_checkpoints.sqlite |
 
+## Security & Threat Model
+
+This service is hardened against adversarial LLM and infrastructure attack vectors (see [SECURITY.md](SECURITY.md)):
+
+| Attack Vector | Mitigation Control | Module |
+| :--- | :--- | :--- |
+| Compound & Obfuscated Command Injection | SQL comment stripping, NFKC normalization, and multi-delimiter splitting (; , && , || , |) across 3-tier guardrails | src/guardrails/safety.py |
+| Log-to-Agent Prompt Injection | Logs wrapped in <untrusted_log> tags; shell pipes (curl | bash) and destructive DDL (DROP/TRUNCATE) hard-blocked | src/agent/nodes.py |
+| Infinite Reflection / Token Burn Loops | Hard execution bounds (MAX_REWRITES=2, MAX_REMEDIATION_REWRITES=1) with escalation fallback | src/agent/graph.py |
+| HITL Race Conditions & Alert Floods | Per-thread asyncio.Lock + 409 idempotency checks + SHA-256 fingerprint deduplication + memory caps | src/api/main.py |
+
 ## License
 
 This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
