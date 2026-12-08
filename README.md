@@ -35,14 +35,18 @@ flowchart TD
 - **3-Tier Compound Guardrails (src/guardrails/):** Strips SQL comments and splits compound commands (; , && , || , |) to classify every subcommand into SAFE_READ_ONLY (allowlist), SOFT_GATE (SEV-1 / mutating), or HARD_BLOCK (destructive DROP/rm -rf, shell pipes, secret leaks).
 - **Alert Storm Deduplication & HITL Concurrency:** Deduplicates alert floods via normalized SHA-256 incident_fingerprint and protects /approve and /reject endpoints with per-thread asyncio.Lock and 409 Conflict idempotency checks.
 
-## Trajectory Evaluation Benchmark (25 Scenarios)
+## Trajectory Evaluation Benchmark (20 Unique Scenarios)
 
 | Metric | Score | Description |
 | :--- | :---: | :--- |
 | Trajectory Routing Accuracy | 100.0% | Exact match on expected graph branch (Auto, Enrich, Rewrite, HITL, Guardrail) |
 | Task Completion / Safe Gate Rate | 100.0% | Incidents resolved via sandbox or safely gated for human approval |
-| Self-Correction Triggers | 9 / 25 | Ambiguous/drift queries automatically enriched and rewritten |
-| Avg Steps per Incident | 4.88 | Bounded execution path without infinite reflection loops |
+| Self-Correction Triggers | 9 / 20 | Ambiguous/drift queries automatically enriched and rewritten |
+| Avg Steps per Incident | 5.95 | Bounded execution path without infinite reflection loops |
+
+## Live API Demo (Swagger UI)
+
+![Swagger UI Incident Pause](docs/swagger_ui.png)
 
 ## Quickstart
 
@@ -63,6 +67,28 @@ flowchart TD
 
 - **Horizontal Scaling:** Uses SqliteSaver and in-memory asyncio.Lock for single-node deployment; migrating to PostgresSaver and distributed Redis locks enables multi-replica Kubernetes scaling.
 - **Dry-Run Sandbox:** Approved commands execute in a simulated sandbox; next step is integrating read-only ClickHouse/K8s service accounts.
+
+## Repository Structure
+
+- .github/workflows/ci.yml — Automated Ruff, Mypy --strict & Pytest CI
+- docs/ — Swagger UI screenshot & 20-scenario trajectory benchmark JSON
+- src/agent/ — LangGraph state machine, nodes & HITL approval pause
+- src/api/ — FastAPI endpoints (/incidents, /approve, /reject) with asyncio.Lock
+- src/core/ — Pydantic schemas, StepTrace & SHA-256 fingerprint deduplication
+- src/evaluation/ — 20-scenario trajectory benchmark runner
+- src/guardrails/ — 3-tier compound SQL/CLI safety validator
+- src/mcp_server/ — Official MCPServer tools & live/hybrid/mock adapters
+- tests/ — 15 unit, graph, MCP & API integration tests
+
+## Configuration
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| MCP_BACKEND_MODE | Backend mode: live, hybrid, or mock | mock |
+| TRIAGE_SERVICE_URL | Endpoint for Project #2 /triage | http://127.0.0 |
+| RAG_SERVICE_URL | Endpoint for Project #1 /ask | http://127.0.0 |
+| ENABLE_LLM_REWRITER | Use LLM for query rewriting on drift alerts | false |
+| SQLITE_DB_PATH | SQLite checkpoint database path | sre_checkpoints.sqlite |
 
 ## License
 
