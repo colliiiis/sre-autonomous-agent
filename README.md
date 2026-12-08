@@ -26,7 +26,7 @@ flowchart TD
     F -->|SOFT_GATE / SEV-1| H[HITL Pause<br/>SQLite Checkpoint]
     F -->|HARD_BLOCK| I[Safe Alternative<br/>or Escalate]
     H -->|POST /approve| G
-{bt}
+```
 
 ## Key Engineering Highlights
 
