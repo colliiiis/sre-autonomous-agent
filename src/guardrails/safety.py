@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 from core.schemas import GuardrailResult, SafetyTier
 
@@ -51,6 +52,8 @@ SAFE_READ_ONLY_PREFIXES: tuple[str, ...] = (
 
 
 def normalize_command(raw_cmd: str) -> str:
+    raw_cmd = unicodedata.normalize("NFKC", raw_cmd)
+    raw_cmd = re.sub(r"[\u200b-\u200f\ufeff\x00-\x08\x0b\x0c\x0e-\x1f]", "", raw_cmd)
     "Strips SQL comments, lowercases, and collapses whitespace."
     no_block_comments = re.sub(r"/\*.*?\*/", " ", raw_cmd, flags=re.DOTALL)
     no_line_comments = re.sub(r"--[^\r\n]*", " ", no_block_comments)

@@ -35,13 +35,15 @@ _active_fingerprints: dict[str, str] = {}
 
 
 def _get_lock(thread_id: str) -> asyncio.Lock:
+    if len(_thread_locks) > 5000:
+        _thread_locks.clear()
     if thread_id not in _thread_locks:
         _thread_locks[thread_id] = asyncio.Lock()
     return _thread_locks[thread_id]
 
 
 class IncidentRequest(BaseModel):
-    raw_log: str = Field(..., min_length=5)
+    raw_log: str = Field(..., min_length=5, max_length=50000)
 
 
 class DecisionRequest(BaseModel):
